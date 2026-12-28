@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "klavo-io"
+version = "1.0.0"
+description = "Official Python SDK for Klavo — Managed Cloud Identity, RBAC & Agentic Auth (RS256/ES256 at+jwt verifier, FastAPI, Django/DRF, MCP OAuth 2.1, M2M, Management v1, Webhooks)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Klavo Contributors", email = "dev@klavo.io" }]
+keywords = ["klavo", "oidc", "oauth2", "jwt", "at+jwt", "passkeys", "rbac", "mcp", "fastapi", "django"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
+]
+dependencies = [
+    "PyJWT[crypto]>=2.9",
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+fastapi = ["fastapi>=0.110"]
+django = ["Django>=4.2", "djangorestframework>=3.14"]
+dev = ["pytest>=8.0", "pytest-asyncio>=0.23"]
+
+[project.urls]
+Homepage = "https://klavo.io"
+Documentation = "https://docs.klavo.io"
+Repository = "https://github.com/klavo-io/klavo-sdks"
+Issues = "https://github.com/klavo-io/klavo-sdks/issues"
+Changelog = "https://github.com/klavo-io/klavo-sdks/blob/main/python/CHANGELOG.md"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+klavo = ["py.typed"]

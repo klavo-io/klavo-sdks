@@ -1,0 +1,27 @@
+# Dependencies & build outputs
+node_modules/
+typescript/packages/*/dist/
+typescript/dist-npm/
+dist-npm/
+python/dist/
+python/build/
+*.egg-info/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+.dart_tool/
+flutter/build/
+flutter/example/.dart_tool/
+flutter/example/build/
+.gradle/
+android/build/
+android/klavo/build/
+local.properties
+.DS_Store
+Thumbs.db
+.env
+.env.*
+
+# Explicitly keep Gradle wrapper jar and Flutter example source tracked
+!android/gradle/wrapper/gradle-wrapper.jar
+!flutter/example/lib/

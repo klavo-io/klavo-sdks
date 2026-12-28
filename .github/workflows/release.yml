@@ -1,0 +1,257 @@
+name: Release SDKs (OIDC Trusted Publishing)
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish-pypi:
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify tag matches Python pyproject.toml
+        run: |
+          export TAG_VER="${GITHUB_REF_NAME#v}"
+          python3 -c '
+          import os, tomllib
+          data = tomllib.load(open("python/pyproject.toml", "rb"))
+          ver = data["project"]["version"]
+          tag_ver = os.environ["TAG_VER"]
+          if os.environ.get("GITHUB_REF_TYPE") == "tag" and ver != tag_ver:
+              raise SystemExit(f"Tag {tag_ver} != pyproject.toml {ver}")
+          print(f"Verified Python version: {ver}")
+          '
+      - name: Test and build wheel + sdist
+        working-directory: python
+        run: |
+          pip install --upgrade pip && pip install ".[dev,fastapi,django]" build
+          pytest -W error
+          python -m build --outdir dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pypi-dists
+          path: python/dist/*
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: python/dist/
+
+  publish-npm:
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: typescript/package-lock.json
+      - name: Upgrade npm for OIDC Trusted Publishing
+        run: npm install -g "npm@>=11.5.1"
+      - name: Verify tag matches all 7 @klavo-io/* package manifests
+        working-directory: typescript
+        run: |
+          node -e '
+          const fs = require("node:fs");
+          const pkgs = ["js", "node", "react", "nextjs", "mcp", "expo", "cli"];
+          const tagVer = (process.env.GITHUB_REF_NAME || "").replace(/^v/, "");
+          for (const pkg of pkgs) {
+            const m = JSON.parse(fs.readFileSync(`packages/${pkg}/package.json`, "utf8"));
+            if (process.env.GITHUB_REF_TYPE === "tag" && m.version !== tagVer) {
+              throw new Error(`Tag ${tagVer} != @klavo-io/${pkg}@${m.version}`);
+            }
+          }
+          console.log("Verified 7 @klavo-io/* manifests.");
+          '
+      - name: Install, build, typecheck, test, and pack tarballs
+        working-directory: typescript
+        run: |
+          npm ci
+          npm run build
+          npm run typecheck
+          npm test
+          npm run pack:verify
+          mkdir -p dist-npm
+          node scripts/verify-pack.mjs --out-dir dist-npm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-tarballs
+          path: typescript/dist-npm/*.tgz
+      - name: Publish @klavo-io/* in topological order with provenance
+        working-directory: typescript
+        run: |
+          VER="$(node -p 'JSON.parse(require("node:fs").readFileSync("package.json","utf8")).version')"
+          for pkg in js node react nextjs mcp expo cli; do
+            npm publish "./dist-npm/klavo-io-${pkg}-${VER}.tgz" --provenance --access public
+          done
+
+  publish-pubdev:
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Verify tag matches pubspec.yaml
+        run: |
+          VER="$(awk '/^version:/ {print $2; exit}' pubspec.yaml)"
+          TAG_VER="${GITHUB_REF_NAME#v}"
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$VER" != "$TAG_VER" ]; then
+            echo "Tag $TAG_VER != pubspec.yaml $VER" >&2
+            exit 1
+          fi
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: flutter analyze
+      - run: flutter test
+      - run: dart pub publish --force
+
+  publish-maven-central:
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Fail closed unless all 3 Maven Central secrets are configured
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_TOKEN: ${{ secrets.MAVEN_CENTRAL_TOKEN }}
+        run: |
+          for var in SIGNING_KEY MAVEN_CENTRAL_USERNAME MAVEN_CENTRAL_TOKEN; do
+            if [ -z "${!var}" ]; then
+              echo "Missing required release secret: $var" >&2
+              exit 1
+            fi
+          done
+      - name: Install Android SDK 35
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Publish signed artifacts to local staging repo and build Central Portal bundle
+        working-directory: android
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          VER="$(grep -m1 'version = "' klavo/build.gradle.kts | cut -d'"' -f2)"
+          TAG_VER="${GITHUB_REF_NAME#v}"
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$VER" != "$TAG_VER" ]; then
+            echo "Tag $TAG_VER != build.gradle.kts $VER" >&2
+            exit 1
+          fi
+          STAGING_DIR="$PWD/klavo/build/staging-deploy"
+          rm -rf "$STAGING_DIR" && mkdir -p "$STAGING_DIR"
+          printf '%s\n' \
+            'gradle.projectsEvaluated {' \
+            '  allprojects { p ->' \
+            '    if (p.plugins.hasPlugin("maven-publish")) {' \
+            '      p.publishing.repositories.maven {' \
+            '        name = "staging"' \
+            '        url = p.uri(System.getProperty("stagingDir"))' \
+            '      }' \
+            '    }' \
+            '  }' \
+            '}' > "$PWD/klavo/build/staging-init.gradle"
+          ./gradlew --init-script "$PWD/klavo/build/staging-init.gradle" \
+            -DstagingDir="$STAGING_DIR" \
+            :klavo:testDebugUnitTest :klavo:publishReleasePublicationToStagingRepository --no-daemon
+          BUNDLE_DIR="$STAGING_DIR/io/klavo/klavo-android/$VER"
+          python3 -c '
+          import hashlib, pathlib, sys
+          bdir = pathlib.Path(sys.argv[1])
+          for f in sorted(bdir.iterdir()):
+              if not f.is_file():
+                  continue
+              if f.suffix in {".asc", ".md5", ".sha1", ".sha256", ".sha512"}:
+                  continue
+              data = f.read_bytes()
+              for algo in ("md5", "sha1", "sha256", "sha512"):
+                  digest = hashlib.new(algo, data).hexdigest()
+                  f.with_name(f.name + f".{algo}").write_text(digest, encoding="ascii")
+          ' "$BUNDLE_DIR"
+          (cd "$STAGING_DIR" && zip -r "$PWD/../maven-central-bundle.zip" io/klavo/klavo-android/"$VER")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maven-bundle
+          path: android/klavo/build/maven-central-bundle.zip
+      - name: Upload bundle to Sonatype Central Portal and poll status
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_TOKEN: ${{ secrets.MAVEN_CENTRAL_TOKEN }}
+        run: |
+          AUTH="$(printf '%s:%s' "$MAVEN_CENTRAL_USERNAME" "$MAVEN_CENTRAL_TOKEN" | base64 -w0)"
+          RESP_FILE="$(mktemp)"
+          HTTP_CODE="$(curl -sS -o "$RESP_FILE" -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer ${AUTH}" \
+            -F "bundle=@android/klavo/build/maven-central-bundle.zip" \
+            "https://central.sonatype.com/api/v1/publisher/upload?publishingType=AUTOMATIC")"
+          if [ "$HTTP_CODE" != "201" ]; then
+            echo "Central Portal upload failed (HTTP $HTTP_CODE): $(cat "$RESP_FILE")" >&2
+            exit 1
+          fi
+          DEP_ID="$(cat "$RESP_FILE" | tr -d '"[:space:]')"
+          echo "Central Portal deployment ID: $DEP_ID"
+          for i in $(seq 1 30); do
+            STATUS_JSON="$(curl -sS -X POST -H "Authorization: Bearer ${AUTH}" \
+              "https://central.sonatype.com/api/v1/publisher/status?id=${DEP_ID}")"
+            STATE="$(printf '%s' "$STATUS_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("deploymentState",""))')"
+            echo "Poll $i: $STATE"
+            if [ "$STATE" = "VALIDATED" ] || [ "$STATE" = "PUBLISHED" ]; then
+              exit 0
+            fi
+            if [ "$STATE" = "FAILED" ]; then
+              echo "Maven Central deployment failed: $STATUS_JSON" >&2
+              exit 1
+            fi
+            sleep 10
+          done
+          echo "Timed out waiting for Maven Central validation." >&2
+          exit 1
+
+  github-release:
+    needs: [publish-pypi, publish-npm, publish-pubdev, publish-maven-central]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+          merge-multiple: true
+      - name: Generate SHA256SUMS.txt and create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd release-artifacts
+          sha256sum * > SHA256SUMS.txt
+          gh release create "${GITHUB_REF_NAME}" * --verify-tag --generate-notes

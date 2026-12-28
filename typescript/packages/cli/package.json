@@ -1,0 +1,36 @@
+{
+  "name": "@klavo-io/cli",
+  "version": "1.0.0",
+  "license": "MIT",
+  "author": "Klavo Contributors",
+  "homepage": "https://docs.klavo.io/sdks/typescript-web-and-nextjs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/klavo-io/klavo-sdks.git",
+    "directory": "typescript/packages/cli"
+  },
+  "bugs": {
+    "url": "https://github.com/klavo-io/klavo-sdks/issues"
+  },
+  "keywords": ["klavo", "cli", "oidc", "mcp", "ai-agents", "rbac", "device-flow"],
+  "description": "Klavo CLI for project bootstrapping, declarative permission catalog sync, and 13-agent MCP setup",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "files": ["dist", "LICENSE", "README.md"],
+  "publishConfig": { "access": "public" },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "klavo-io": "./dist/index.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@klavo-io/js": "^1.0.0",
+    "@klavo-io/node": "^1.0.0"
+  }
+}

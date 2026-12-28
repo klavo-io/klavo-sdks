@@ -1,0 +1,45 @@
+{
+  "name": "@klavo-io/expo",
+  "version": "1.0.0",
+  "license": "MIT",
+  "author": "Klavo Contributors",
+  "homepage": "https://docs.klavo.io/sdks/mobile-and-desktop",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/klavo-io/klavo-sdks.git",
+    "directory": "typescript/packages/expo"
+  },
+  "bugs": {
+    "url": "https://github.com/klavo-io/klavo-sdks/issues"
+  },
+  "keywords": ["klavo", "expo", "react-native", "oauth2", "pkce", "oidc", "secure-store"],
+  "description": "Expo / React Native OAuth 2.1 PKCE S256 SDK for Klavo with <= 1800-byte chunked SecureStore",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "files": ["dist", "LICENSE", "README.md"],
+  "publishConfig": { "access": "public" },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@klavo-io/js": "^1.0.0"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0",
+    "expo-auth-session": ">=5.5.0",
+    "expo-web-browser": ">=13.0.0",
+    "expo-crypto": ">=13.0.0",
+    "expo-secure-store": ">=13.0.0"
+  },
+  "peerDependenciesMeta": {
+    "expo-auth-session": { "optional": true },
+    "expo-web-browser": { "optional": true },
+    "expo-crypto": { "optional": true },
+    "expo-secure-store": { "optional": true }
+  }
+}

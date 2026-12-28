@@ -1,0 +1,12 @@
+name: klavo_io_example
+description: Minimal example showing Klavo sign-in with klavo_io.
+publish_to: none
+
+environment:
+  sdk: ">=3.8.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  klavo_io:
+    path: ../

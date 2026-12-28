@@ -1,0 +1,29 @@
+{
+  "name": "@klavo-io/nextjs",
+  "version": "1.0.0",
+  "license": "MIT",
+  "author": "Klavo Contributors",
+  "homepage": "https://docs.klavo.io/sdks/typescript-web-and-nextjs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/klavo-io/klavo-sdks.git",
+    "directory": "typescript/packages/nextjs"
+  },
+  "bugs": {
+    "url": "https://github.com/klavo-io/klavo-sdks/issues"
+  },
+  "keywords": ["klavo", "nextjs", "app-router", "oidc", "oauth2", "bff", "auth", "rbac"],
+  "description": "Next.js App Router BFF SDK for Klavo with AES-256-GCM chunked HttpOnly cookies",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "files": ["dist", "LICENSE", "README.md"],
+  "publishConfig": { "access": "public" },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  }
+}

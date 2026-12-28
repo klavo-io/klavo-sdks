@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="file" path="klavo_auth.bin" />
+    <exclude domain="file" path="klavo_auth.bin.tmp" />
+    <exclude domain="root" path="no_backup/klavo_auth.bin" />
+    <exclude domain="root" path="no_backup/klavo_auth.bin.tmp" />
+</full-backup-content>

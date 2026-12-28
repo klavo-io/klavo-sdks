@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "paths": {
+      "@klavo-io/js": ["./packages/js/src/index.ts"],
+      "@klavo-io/react": ["./packages/react/src/index.tsx"],
+      "@klavo-io/nextjs": ["./packages/nextjs/src/index.ts"],
+      "@klavo-io/node": ["./packages/node/src/index.ts"],
+      "@klavo-io/node/mcp": ["./packages/node/src/mcp.ts"],
+      "@klavo-io/mcp": ["./packages/mcp/src/index.ts"],
+      "@klavo-io/expo": ["./packages/expo/src/index.ts"],
+      "@klavo-io/cli": ["./packages/cli/src/index.ts"]
+    }
+  },
+  "include": [
+    "packages/*/src/**/*",
+    "tests/**/*"
+  ]
+}

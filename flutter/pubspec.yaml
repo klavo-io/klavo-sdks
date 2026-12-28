@@ -1,0 +1,31 @@
+name: klavo_io
+description: Official Klavo OIDC / OAuth 2.1 SDK for Flutter (iOS, Android, macOS, Windows & Linux) with Universal/App Links, RFC 8252 desktop loopback, and POS Device Flow.
+version: 1.0.0
+homepage: https://klavo.io
+documentation: https://docs.klavo.io/sdks/mobile-and-desktop
+repository: https://github.com/klavo-io/klavo-sdks/tree/main/flutter
+issue_tracker: https://github.com/klavo-io/klavo-sdks/issues
+topics:
+  - authentication
+  - oidc
+  - oauth2
+  - passkeys
+  - rbac
+
+environment:
+  sdk: ">=3.8.0 <4.0.0"
+  flutter: ">=3.35.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  crypto: ^3.0.6
+  flutter_secure_storage: ^11.2.0
+  flutter_web_auth_2: ^6.1.0
+  http: ^1.2.2
+  url_launcher: ^6.3.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  lints: ^5.0.0

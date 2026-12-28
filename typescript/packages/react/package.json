@@ -1,0 +1,35 @@
+{
+  "name": "@klavo-io/react",
+  "version": "1.0.0",
+  "license": "MIT",
+  "author": "Klavo Contributors",
+  "homepage": "https://docs.klavo.io/sdks/typescript-web-and-nextjs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/klavo-io/klavo-sdks.git",
+    "directory": "typescript/packages/react"
+  },
+  "bugs": {
+    "url": "https://github.com/klavo-io/klavo-sdks/issues"
+  },
+  "keywords": ["klavo", "react", "oidc", "oauth2", "auth", "rbac", "organizations", "passkeys"],
+  "description": "React hooks and UI primitives for Klavo authentication and B2B organizations",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "files": ["dist", "LICENSE", "README.md"],
+  "publishConfig": { "access": "public" },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@klavo-io/js": "^1.0.0"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  }
+}

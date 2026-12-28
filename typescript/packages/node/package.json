@@ -1,0 +1,33 @@
+{
+  "name": "@klavo-io/node",
+  "version": "1.0.0",
+  "license": "MIT",
+  "author": "Klavo Contributors",
+  "homepage": "https://docs.klavo.io/sdks/typescript-web-and-nextjs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/klavo-io/klavo-sdks.git",
+    "directory": "typescript/packages/node"
+  },
+  "bugs": {
+    "url": "https://github.com/klavo-io/klavo-sdks/issues"
+  },
+  "keywords": ["klavo", "nodejs", "jwt", "at+jwt", "jwks", "oauth2", "mcp", "webhooks"],
+  "description": "Zero-dependency Node.js RS256/ES256 at+jwt verifier, M2M client, Agent RFC 8693 client, MCP OAuth 2.1 guard, Management API v1 client, and webhook verifier for Klavo",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "files": ["dist", "LICENSE", "README.md"],
+  "publishConfig": { "access": "public" },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./mcp": {
+      "types": "./dist/mcp.d.ts",
+      "default": "./dist/mcp.js"
+    }
+  }
+}
