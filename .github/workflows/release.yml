@@ -96,6 +96,15 @@ jobs:
         run: |
           VER="$(node -p 'JSON.parse(require("node:fs").readFileSync("package.json","utf8")).version')"
           for pkg in js node react nextjs mcp expo cli; do
+            STATUS="$(curl -sS -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/@klavo-io%2f${pkg}/${VER}")"
+            if [ "$STATUS" = "200" ]; then
+              echo "Skipping @klavo-io/${pkg}@${VER} (already published on npm)"
+              continue
+            fi
+            if [ "$STATUS" != "404" ]; then
+              echo "Unexpected HTTP ${STATUS} checking @klavo-io/${pkg}@${VER}" >&2
+              exit 1
+            fi
             npm publish "./dist-npm/klavo-io-${pkg}-${VER}.tgz" --provenance --access public
           done
 
@@ -125,7 +134,19 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze
       - run: flutter test
-      - run: dart pub publish --force
+      - name: Publish to pub.dev if version is not already live
+        run: |
+          VER="$(awk '/^version:/ {print $2; exit}' pubspec.yaml)"
+          STATUS="$(curl -sS -o /dev/null -w '%{http_code}' "https://pub.dev/api/packages/klavo_io/versions/${VER}")"
+          if [ "$STATUS" = "200" ]; then
+            echo "Skipping klavo_io@${VER} (already published on pub.dev)"
+            exit 0
+          fi
+          if [ "$STATUS" != "404" ]; then
+            echo "Unexpected HTTP ${STATUS} checking klavo_io@${VER}" >&2
+            exit 1
+          fi
+          dart pub publish --force
 
   publish-maven-central:
     runs-on: ubuntu-latest
@@ -138,7 +159,6 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: android-actions/setup-android@v3
       - name: Fail closed unless all 3 Maven Central secrets are configured
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
@@ -153,8 +173,14 @@ jobs:
           done
       - name: Install Android SDK 35
         run: |
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(command -v sdkmanager || ls "${SDK_ROOT}"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -n1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found under $SDK_ROOT" >&2
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Publish signed artifacts to local staging repo and build Central Portal bundle
         working-directory: android
         env:
