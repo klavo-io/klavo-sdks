@@ -71,12 +71,16 @@ try {
       encoding: "utf8",
     });
     const parsed = JSON.parse(out);
-    const filename = parsed[0]?.filename;
+    // npm <= 11 returns an array ([{ filename, files }]), whereas npm 12+ returns an object keyed by package name ({ "@scope/pkg": { filename, files } }).
+    const entry = Array.isArray(parsed)
+      ? parsed[0]
+      : (parsed?.[pkgManifest.name] ?? Object.values(parsed ?? {})[0]);
+    const filename = entry?.filename;
     if (!filename) throw new Error(`npm pack returned no filename for @klavo-io/${pkg}`);
     const tgzPath = path.join(packDir, filename);
     if (!fs.existsSync(tgzPath)) throw new Error(`Missing tarball: ${tgzPath}`);
 
-    const files = (parsed[0].files ?? []).map((f) => f.path);
+    const files = (entry.files ?? []).map((f) => f.path);
     const required = [
       "dist/index.js",
       "dist/index.d.ts",
